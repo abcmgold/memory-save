@@ -54,12 +54,13 @@ export class R2PhotoStore implements PhotoStore {
 
   async presignGet(
     key: string,
-    opts: { expiresInSec: number; contentType?: string; signingDate?: Date; cacheControl?: string },
+    opts: { expiresInSec: number; contentType?: string; signingDate?: Date; cacheControl?: string; downloadName?: string },
   ): Promise<string> {
     const command = new GetObjectCommand({
       Bucket: this.bucket,
       Key: key,
       ResponseContentType: opts.contentType,
+      ResponseContentDisposition: opts.downloadName ? `attachment; filename="${opts.downloadName}"` : undefined,
       ResponseCacheControl: opts.cacheControl ?? "private, no-store",
     });
     return getSignedUrl(this.client, command, { expiresIn: opts.expiresInSec, signingDate: opts.signingDate });

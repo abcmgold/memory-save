@@ -143,8 +143,8 @@ export async function deleteUnattached(userId: string, photoId: string): Promise
   await discard(photoId);
 }
 
-/** Access check, then a short-lived signed URL (research.md R5). Any denial is a 404. */
-export async function signedVariantUrl(viewerId: string, photoId: string, variant: PhotoVariant): Promise<string> {
+/** Loads a photo's facts if the viewer may see it. Any denial is a 404. */
+async function requireViewablePhoto(viewerId: string, photoId: string) {
   const db = getDb();
   const [row] = await db
     .select({
@@ -176,7 +176,27 @@ export async function signedVariantUrl(viewerId: string, photoId: string, varian
   }
   const allowed = canViewPhoto({ viewerId, uploaderId: row.uploaderId, status: row.status, entry: entryFacts });
   if (!allowed) throw errors.notFound();
+  return { format: row.format, isUploader: row.uploaderId === viewerId };
+}
 
-  const contentType = variant === "original" ? contentTypeFor(row.format) : "image/webp";
+/** Access check, then a short-lived signed URL (research.md R5). */
+export async function signedVariantUrl(viewerId: string, photoId: string, variant: PhotoVariant): Promise<string> {
+  const { format } = await requireViewablePhoto(viewerId, photoId);
+  const contentType = variant === "original" ? contentTypeFor(format) : "image/webp";
   return getPhotoStore().presignGet(photoKey(photoId, variant), { expiresInSec: GET_EXPIRES_SEC, contentType });
+}
+
+/**
+ * "Tải ảnh xuống": the uploader gets the untouched original; friends get the display version, because the
+ * original may still carry the GPS position in its metadata.
+ */
+export async function signedDownloadUrl(viewerId: string, photoId: string): Promise<string> {
+  const { format, isUploader } = await requireViewablePhoto(viewerId, photoId);
+  const contentType = isUploader ? contentTypeFor(format) : "image/webp";
+  const ext = contentType.slice("image/".length).replace("jpeg", "jpg");
+  return getPhotoStore().presignGet(photoKey(photoId, isUploader ? "original" : "display"), {
+    expiresInSec: GET_EXPIRES_SEC,
+    contentType,
+    downloadName: `memorysave-${photoId.slice(0, 8)}.${ext}`,
+  });
 }

@@ -17,10 +17,11 @@ export interface PhotoStore {
   /**
    * Signed GET URL. With `signingDate` fixed (e.g. the start of the current hour) the URL is identical for
    * every request in that window, so browsers can cache the image; `cacheControl` is returned by the store.
+   * `downloadName` (plain ASCII) makes the browser save the file under that name instead of showing it.
    */
   presignGet(
     key: string,
-    opts: { expiresInSec: number; contentType?: string; signingDate?: Date; cacheControl?: string },
+    opts: { expiresInSec: number; contentType?: string; signingDate?: Date; cacheControl?: string; downloadName?: string },
   ): Promise<string>;
   head(key: string): Promise<{ size: number; contentType?: string } | null>;
   get(key: string): Promise<Buffer | null>;

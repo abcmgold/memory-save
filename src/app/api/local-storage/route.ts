@@ -17,6 +17,7 @@ function params(req: Request, op: "get" | "put"): SignedParams & { sig: string }
     op,
     type: q.get("type") ?? "",
     len: q.get("len") ?? undefined,
+    name: q.get("name") ?? undefined,
     sig: q.get("sig") ?? "",
   };
   if (q.get("op") !== op || !verify(p, p.sig)) throw errors.notFound();
@@ -29,7 +30,12 @@ export const GET = route(async (req) => {
   const body = await getPhotoStore().get(p.key);
   if (!body) throw errors.notFound();
   return new Response(new Uint8Array(body), {
-    headers: { "Content-Type": p.type, "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" },
+    headers: {
+      "Content-Type": p.type,
+      "Cache-Control": "private, max-age=3600",
+      "X-Content-Type-Options": "nosniff",
+      ...(p.name ? { "Content-Disposition": `attachment; filename="${p.name}"` } : {}),
+    },
   });
 });
 

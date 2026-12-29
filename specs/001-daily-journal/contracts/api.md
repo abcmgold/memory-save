@@ -59,6 +59,7 @@ type Page<T> = { items: T[]; nextCursor: string | null };
 | *(client)* `PUT <upload.url>` | byte của file, đúng `Content-Type` được trả (`Content-Length` đã được ký, trình duyệt tự gửi) | `200` từ R2; header khác/kích thước khác → R2 từ chối |
 | `POST /api/photos/:id/complete` | — | `200 { photo: PhotoRef }` (trạng thái pending); nội dung không phải ảnh hỗ trợ → `415` và ảnh bị xóa; chưa upload → `422` |
 | `GET /api/photos/:id/:variant` | `variant` ∈ `thumb` \| `display` \| `original` | có quyền → `302 Location: <presigned GET URL, hạn 60s>` + `Cache-Control: private, no-store`; không có quyền/không tồn tại → `404` |
+| `GET /api/photos/:id/download` | — | tải ảnh về máy: có quyền → `302` tới link ký 60s kèm `Content-Disposition: attachment` (người đăng nhận bản gốc, bạn bè nhận bản `display` đã xóa EXIF/GPS); không có quyền/không tồn tại → `404` |
 | `DELETE /api/photos/:id` | — | `204`; chỉ ảnh chưa gắn bài của mình (ảnh đã gắn bài thì gỡ qua PATCH bài) |
 
 ## Cron

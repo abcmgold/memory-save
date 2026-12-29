@@ -10,6 +10,7 @@ import { schema } from "@/server/db/client";
 import { POST as createEntry } from "@/app/api/entries/route";
 import { GET as getEntry, PATCH as patchEntry, DELETE as deleteEntry } from "@/app/api/entries/[id]/route";
 import { GET as variant } from "@/app/api/photos/[id]/[variant]/route";
+import { GET as download } from "@/app/api/photos/[id]/download/route";
 import { DELETE as deletePhoto } from "@/app/api/photos/[id]/route";
 import { DELETE as unfriend } from "@/app/api/friends/[userId]/route";
 
@@ -54,9 +55,12 @@ describe("access denied (SC-006)", () => {
   const readPhoto = (u: TestUser | undefined, v: (typeof VARIANTS)[number]) =>
     call(variant, "GET", "/x", { cookie: u?.cookie, params: { id: photoId, variant: v } });
 
+  const downloadPhoto = (u?: TestUser) => call(download, "GET", "/x", { cookie: u?.cookie, params: { id: photoId } });
+
   async function expectNoAccess(u: TestUser | undefined, status = 404) {
     expect((await readEntry(u)).status).toBe(status);
     for (const v of VARIANTS) expect((await readPhoto(u, v)).status).toBe(status);
+    expect((await downloadPhoto(u)).status).toBe(status);
   }
 
   async function expectAccess(u: TestUser) {
@@ -66,6 +70,15 @@ describe("access denied (SC-006)", () => {
 
   it("the selected friend can view the entry and every photo variant", async () => {
     await expectAccess(minh);
+  });
+
+  it("download: the owner gets the original, a friend gets the metadata-free display version", async () => {
+    const own = await downloadPhoto(an);
+    expect(own.status).toBe(302);
+    expect(own.headers.get("location")).toMatch(/\/original\?.*name=memorysave-[0-9a-f]{8}\.(jpg|png|webp|heic|heif)$/);
+    const friend = await downloadPhoto(minh);
+    expect(friend.status).toBe(302);
+    expect(friend.headers.get("location")).toMatch(/\/display\.webp\?.*name=memorysave-[0-9a-f]{8}\.webp$/);
   });
 
   it("a guest is refused (401) for the entry and every photo variant", async () => {

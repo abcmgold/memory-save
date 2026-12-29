@@ -21,10 +21,10 @@ function fileFor(key: string): string {
   return path.join(ROOT, ...key.split("/"));
 }
 
-export type SignedParams = { key: string; exp: string; op: "put" | "get"; type: string; len?: string };
+export type SignedParams = { key: string; exp: string; op: "put" | "get"; type: string; len?: string; name?: string };
 
 export function sign(p: SignedParams): string {
-  const payload = [p.op, p.key, p.exp, p.type, p.len ?? ""].join("\n");
+  const payload = [p.op, p.key, p.exp, p.type, p.len ?? "", p.name ?? ""].join("\n");
   return createHmac("sha256", getEnv().CRON_SECRET).update(payload).digest("base64url");
 }
 
@@ -36,7 +36,7 @@ export function verify(p: SignedParams, sig: string): boolean {
 }
 
 function url(p: SignedParams): string {
-  const q = new URLSearchParams({ key: p.key, exp: p.exp, op: p.op, type: p.type, ...(p.len ? { len: p.len } : {}) });
+  const q = new URLSearchParams({ key: p.key, exp: p.exp, op: p.op, type: p.type, ...(p.len ? { len: p.len } : {}), ...(p.name ? { name: p.name } : {}) });
   q.set("sig", sign(p));
   return `/api/local-storage?${q.toString()}`;
 }
@@ -52,10 +52,10 @@ export class LocalPhotoStore implements PhotoStore {
     };
   }
 
-  async presignGet(key: string, opts: { expiresInSec: number; contentType?: string; signingDate?: Date }): Promise<string> {
+  async presignGet(key: string, opts: { expiresInSec: number; contentType?: string; signingDate?: Date; downloadName?: string }): Promise<string> {
     const base = opts.signingDate ? opts.signingDate.getTime() : Date.now();
     const exp = String(Math.floor(base / 1000) + opts.expiresInSec);
-    return url({ key, exp, op: "get", type: opts.contentType ?? "application/octet-stream" });
+    return url({ key, exp, op: "get", type: opts.contentType ?? "application/octet-stream", name: opts.downloadName });
   }
 
   async head(key: string) {

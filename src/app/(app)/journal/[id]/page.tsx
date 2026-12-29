@@ -1,14 +1,55 @@
 import Link from "next/link";
-import { Avatar, Card } from "@/components/ui/primitives";
-import { ChevronLeftIcon, PenIcon } from "@/components/ui/icons";
+import { Avatar, Card, Sticker } from "@/components/ui/primitives";
+import { ChevronLeftIcon, ChevronRightIcon, PenIcon } from "@/components/ui/icons";
 import { PhotoViewer } from "@/components/journal/PhotoViewer";
 import { DeleteEntryButton } from "@/components/journal/DeleteEntryButton";
 import { requirePageUser } from "@/server/services/page-data";
 import { loadEntryOr404 } from "@/server/services/entry-page";
 import { formatEventAt } from "@/lib/format-date";
-import type { Entry } from "@/lib/types";
+import type { Entry, UserRef } from "@/lib/types";
 
 export const metadata = { title: "Nhật ký · MemorySave" };
+
+const STACK_SIZE = 4;
+
+function ViewerChips({ users }: { users: UserRef[] }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {users.map((u) => (
+        <span
+          key={u.id}
+          className="flex h-[34px] items-center gap-1.5 rounded-full border-2 border-ink bg-cream pr-3 pl-1 text-[13px] font-bold"
+        >
+          <Avatar name={u.displayName} seed={u.id} size={24} className="border-[1.5px] text-xs" />
+          {u.displayName}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** A few viewers are listed as they are; a longer list folds into one row of avatars that opens on tap. */
+function Viewers({ users }: { users: UserRef[] }) {
+  if (users.length <= 3) return <ViewerChips users={users} />;
+  return (
+    <details className="group">
+      <summary className="flex min-h-11 list-none items-center gap-2.5 [&::-webkit-details-marker]:hidden">
+        <span className="flex shrink-0 -space-x-2" aria-hidden="true">
+          {users.slice(0, STACK_SIZE).map((u) => (
+            <Avatar key={u.id} name={u.displayName} seed={u.id} size={30} />
+          ))}
+        </span>
+        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">
+          {users[0].displayName} và {users.length - 1} bạn khác
+        </span>
+        <ChevronRightIcon size={18} className="shrink-0 rotate-90 transition-transform group-open:-rotate-90" />
+      </summary>
+      <div className="pt-2">
+        <ViewerChips users={users} />
+      </div>
+    </details>
+  );
+}
 
 function ShareBox({ entry }: { entry: Entry }) {
   const a = entry.audience!;
@@ -26,19 +67,7 @@ function ShareBox({ entry }: { entry: Entry }) {
           Đổi người xem
         </Link>
       </div>
-      {shared && (
-        <div className="flex flex-wrap gap-2">
-          {a.users.map((u) => (
-            <span
-              key={u.id}
-              className="flex h-[34px] items-center gap-1.5 rounded-full border-2 border-ink bg-cream pr-3 pl-1 text-[13px] font-bold"
-            >
-              <Avatar name={u.displayName} seed={u.id} size={24} className="border-[1.5px] text-xs" />
-              {u.displayName}
-            </span>
-          ))}
-        </div>
-      )}
+      {shared && <Viewers users={a.users} />}
       <p className="text-xs font-medium text-muted">Bạn bè chỉ xem được, không sửa hay chia sẻ tiếp.</p>
     </Card>
   );
@@ -49,11 +78,13 @@ export default async function EntryPage({ params }: { params: Promise<{ id: stri
   const entry = await loadEntryOr404(user.id, (await params).id);
   const title = entry.title ?? (entry.kind === "quick" ? "Khoảnh khắc" : "Nhật ký");
   const back = entry.isOwner ? "/journal" : "/moments";
+  // A short text goes on the photo like in "Khoảnh khắc"; anything longer stays readable below it.
+  const isCaption = entry.photos.length > 0 && !!entry.body && entry.body.length <= 80 && !entry.body.includes("\n");
   const sharedNames = entry.audience?.users.map((u) => u.displayName).join(", ");
 
   return (
     <>
-      <header className="flex items-center justify-between px-4 pt-[max(16px,env(safe-area-inset-top))] pb-2.5">
+      <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 pt-[max(16px,env(safe-area-inset-top))] pb-2.5">
         <Link
           href={back}
           aria-label="Quay lại"
@@ -61,10 +92,13 @@ export default async function EntryPage({ params }: { params: Promise<{ id: stri
         >
           <ChevronLeftIcon size={22} />
         </Link>
+        <Sticker as={entry.title ? "p" : "h1"} className="self-center! px-2! text-base! whitespace-nowrap">
+          {entry.kind === "quick" ? "Khoảnh khắc" : "Nhật ký"}
+        </Sticker>
         {entry.isOwner && (
           <Link
             href={`/journal/${entry.id}/edit`}
-            className="flex h-11 items-center gap-1.5 rounded-xl border-2 border-ink bg-butter px-4 text-sm font-extrabold shadow-brutal"
+            className="flex h-11 items-center gap-1.5 justify-self-end rounded-xl border-2 border-ink bg-butter px-4 text-sm font-extrabold shadow-brutal"
           >
             <PenIcon size={16} /> Sửa
           </Link>
@@ -85,9 +119,9 @@ export default async function EntryPage({ params }: { params: Promise<{ id: stri
           {entry.title && <h1 className="text-[26px] leading-tight font-black tracking-tight">{entry.title}</h1>}
         </div>
 
-        {entry.photos.length > 0 && <PhotoViewer photos={entry.photos} alt={title} />}
+        {entry.photos.length > 0 && <PhotoViewer photos={entry.photos} alt={title} caption={isCaption ? entry.body : null} />}
 
-        {entry.body && <p className="mt-1 text-base leading-[1.65] whitespace-pre-wrap text-[#26241f]">{entry.body}</p>}
+        {entry.body && !isCaption && <p className="mt-1 text-base leading-[1.65] whitespace-pre-wrap text-[#26241f]">{entry.body}</p>}
 
         {entry.isOwner && (
           <>

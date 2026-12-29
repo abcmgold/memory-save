@@ -109,6 +109,11 @@ export const ChevronRightIcon = (p: P) => (
     <path d="M9 5l7 7-7 7" />
   </Svg>
 );
+export const DownloadIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
+  </Svg>
+);
 export const CalendarIcon = (p: P) => (
   <Svg {...p}>
     <rect x="3" y="5" width="18" height="16" rx="3" />
