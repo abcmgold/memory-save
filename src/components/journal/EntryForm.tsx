@@ -7,8 +7,9 @@ import { buttonClass } from "@/components/ui/Button";
 import { FormError, TextArea, TextField } from "@/components/ui/Field";
 import { api, ApiError } from "@/lib/api-client";
 import { MAX_BODY, MAX_TITLE, msg } from "@/lib/messages";
-import type { AudienceInput, Entry, UserRef } from "@/lib/types";
+import type { AlbumOption, AudienceInput, Entry, UserRef } from "@/lib/types";
 import { PhotoGrid, itemsFromPhotos } from "./PhotoGrid";
+import { AlbumSelect, useAlbumChoice } from "@/components/albums/AlbumSelect";
 import { AudienceField } from "@/components/camera/AudiencePicker";
 
 type Props = {
@@ -18,6 +19,9 @@ type Props = {
   now: string;
   friends: UserRef[];
   defaultAudience: AudienceInput;
+  /** create only (006): my albums, and the one the user came from */
+  albums?: AlbumOption[];
+  fromAlbum?: string | null;
 };
 
 const DRAFT_KEY = "ms-draft-new-entry";
@@ -41,7 +45,7 @@ function readDraftRaw(): string | null {
   }
 }
 
-export function EntryForm({ mode, entry, now, friends, defaultAudience }: Props) {
+export function EntryForm({ mode, entry, now, friends, defaultAudience, albums = [], fromAlbum = null }: Props) {
   const router = useRouter();
   const initialAt = entry?.eventAt ?? now;
   const [title, setTitle] = useState(entry?.title ?? "");
@@ -53,6 +57,9 @@ export function EntryForm({ mode, entry, now, friends, defaultAudience }: Props)
       ? { mode: entry.audience.mode, userIds: entry.audience.users.map((u) => u.id) }
       : defaultAudience,
   );
+  const album = useAlbumChoice(albums, fromAlbum);
+  // Back to the album the user came from, unless it turned out to be gone.
+  const home = fromAlbum && album.fieldProps.options.some((a) => a.id === fromAlbum) ? `/albums/${fromAlbum}` : "/journal";
   const [photos, setPhotos] = useState<{ photoIds: string[]; busy: boolean }>({ photoIds: [], busy: false });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -103,14 +110,16 @@ export function EntryForm({ mode, entry, now, friends, defaultAudience }: Props)
     try {
       const res =
         mode === "create"
-          ? await api<{ entry: Entry }>("/api/entries", { body: { ...payload, kind: "journal" } })
+          ? await api<{ entry: Entry }>("/api/entries", { body: { ...payload, kind: "journal", albumId: album.albumId } })
           : await api<{ entry: Entry }>(`/api/entries/${entry!.id}`, { method: "PATCH", body: payload });
       if (mode === "create") {
         try {
           localStorage.removeItem(DRAFT_KEY);
         } catch {}
       }
-      router.push(mode === "create" ? `/journal?date=${res.entry.eventAt.slice(0, 10)}` : `/journal/${res.entry.id}`);
+      if (mode === "edit") router.push(`/journal/${res.entry.id}`);
+      else if (fromAlbum && album.albumId === fromAlbum) router.push(home);
+      else router.push(`/journal?date=${res.entry.eventAt.slice(0, 10)}`);
       router.refresh();
     } catch (err) {
       setSaving(false);
@@ -119,6 +128,7 @@ export function EntryForm({ mode, entry, now, friends, defaultAudience }: Props)
           setError("Phiên đăng nhập đã hết hạn. Nội dung của bạn vẫn được giữ — hãy đăng nhập lại rồi quay về trang này.");
           return;
         }
+        album.onRejected(err.fields?.albumId);
         setFields(err.fields ?? {});
         setError(err.fields?._ ?? (err.fields ? null : err.message));
       }
@@ -130,7 +140,7 @@ export function EntryForm({ mode, entry, now, friends, defaultAudience }: Props)
   return (
     <form onSubmit={onSubmit} className="flex flex-1 flex-col" noValidate>
       <header className="sticky top-0 z-20 flex items-center justify-between border-b-2 border-ink bg-cream px-4 pt-[max(16px,env(safe-area-inset-top))] pb-3.5">
-        <Link href={entry ? `/journal/${entry.id}` : "/journal"} className={buttonClass("secondary", "sm", "h-11 shadow-none")}>
+        <Link href={entry ? `/journal/${entry.id}` : home} className={buttonClass("secondary", "sm", "h-11 shadow-none")}>
           Hủy
         </Link>
         <h1 className="-rotate-2 border-[2.5px] border-ink bg-peach px-2.5 py-0.5 text-lg font-black uppercase shadow-brutal">
@@ -210,6 +220,7 @@ export function EntryForm({ mode, entry, now, friends, defaultAudience }: Props)
         <PhotoGrid initial={initialPhotos} onChange={onPhotos} />
         {fields.photoIds && <p className="text-sm font-semibold text-danger">{fields.photoIds}</p>}
         <AudienceField value={audience} onChange={setAudience} friends={friends} />
+        {mode === "create" && <AlbumSelect {...album.fieldProps} />}
         <FormError message={error} />
         {mode === "create" && photos.photoIds.length === 0 && !title.trim() && !body.trim() && (
           <p className="text-xs font-medium text-muted">{msg.entryEmpty}</p>

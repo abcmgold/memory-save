@@ -27,5 +27,5 @@ export function proxy(request: NextRequest): NextResponse {
 // Open Graph images, robots, sitemap, manifest) are never touched. tests/unit/proxy.test.ts checks that every page under
 // src/app/(app) is listed here.
 export const config = {
-  matcher: ["/", "/camera/:path*", "/journal/:path*", "/moments/:path*", "/me/:path*"],
+  matcher: ["/", "/camera/:path*", "/journal/:path*", "/albums/:path*", "/moments/:path*", "/me/:path*"],
 };

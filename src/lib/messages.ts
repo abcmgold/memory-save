@@ -23,6 +23,8 @@ export const MAX_UNATTACHED_PHOTOS = 30;
 export const MAX_TITLE = 200;
 export const MAX_BODY = 20_000;
 export const MAX_CAPTION = 200;
+export const MAX_ALBUM_TITLE = 60;
+export const MAX_ALBUM_ENTRIES = 300;
 export const MAX_DISPLAY_NAME = 50;
 export const MIN_PASSWORD = 8;
 export const MAX_PASSWORD = 200;
@@ -85,6 +87,13 @@ export const msg = {
   quickNeedsOnePhoto: "Đăng nhanh cần đúng một ảnh.",
   tooManyPhotos: `Mỗi bài tối đa ${MAX_PHOTOS_PER_ENTRY} ảnh.`,
   photoNotAttachable: "Có ảnh không hợp lệ hoặc chưa tải xong.",
+
+  // albums (006)
+  albumTitleRequired: "Hãy đặt tên cho album.",
+  albumTitleTooLong: `Tên album tối đa ${MAX_ALBUM_TITLE} ký tự.`,
+  albumGone: "Album này không còn nữa. Hãy chọn album khác.",
+  albumFull: `Mỗi album chứa tối đa ${MAX_ALBUM_ENTRIES} bài.`,
+  albumEntryInvalid: "Có bài không thêm được vào album. Hãy tải lại trang rồi thử lại.",
 
   // photos
   photoTooLarge: "Ảnh vượt quá 10 MB.",

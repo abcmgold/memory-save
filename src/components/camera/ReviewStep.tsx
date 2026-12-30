@@ -9,7 +9,8 @@ import { api, ApiError } from "@/lib/api-client";
 import { uploadPhoto } from "@/lib/upload";
 import { MAX_CAPTION, msg } from "@/lib/messages";
 import { formatTime } from "@/lib/format-date";
-import type { AudienceInput, Entry, PhotoRef, UserRef } from "@/lib/types";
+import type { AlbumOption, AudienceInput, Entry, PhotoRef, UserRef } from "@/lib/types";
+import { AlbumSelect, useAlbumChoice } from "@/components/albums/AlbumSelect";
 import { AudiencePicker, audienceSummary } from "./AudiencePicker";
 
 type Upload = { status: "uploading"; progress: number } | { status: "done"; photo: PhotoRef } | { status: "error"; message: string };
@@ -20,18 +21,21 @@ export function ReviewStep({
   takenAt,
   friends,
   defaultAudience,
+  albums,
   onRetake,
 }: {
   photo: Blob;
   takenAt: string; // local "YYYY-MM-DDTHH:mm" when the shot was taken
   friends: UserRef[];
   defaultAudience: AudienceInput;
+  albums: AlbumOption[];
   onRetake: () => void;
 }) {
   const router = useRouter();
   const preview = useMemo(() => URL.createObjectURL(photo), [photo]);
   const [caption, setCaption] = useState("");
   const [audience, setAudience] = useState<AudienceInput>(defaultAudience);
+  const album = useAlbumChoice(albums);
   const [upload, setUpload] = useState<Upload>({ status: "uploading", progress: 0 });
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,12 +69,15 @@ export function ReviewStep({
     setError(null);
     try {
       await api<{ entry: Entry }>("/api/entries", {
-        body: { kind: "quick", body: caption || null, eventAt: takenAt, photoIds: [upload.photo.id], audience },
+        body: { kind: "quick", body: caption || null, eventAt: takenAt, photoIds: [upload.photo.id], audience, albumId: album.albumId },
       });
       router.push("/journal");
       router.refresh();
     } catch (err) {
       setPosting(false);
+      const albumError = err instanceof ApiError ? err.fields?.albumId : undefined;
+      album.onRejected(albumError);
+      if (albumError) return; // shown next to the album field
       setError(err instanceof ApiError ? (err.fields ? Object.values(err.fields)[0] : err.message) : msg.network);
     }
   }
@@ -140,6 +147,7 @@ export function ReviewStep({
           Ai được xem?
         </h2>
         <AudiencePicker value={audience} onChange={setAudience} friends={friends} compact />
+        <AlbumSelect {...album.fieldProps} compact />
       </section>
 
       <div className="flex shrink-0 flex-col gap-3 px-4 pt-3.5 pb-[max(14px,env(safe-area-inset-bottom))]">

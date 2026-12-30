@@ -247,6 +247,55 @@ export const entryAudience = pgTable(
   (t) => [primaryKey({ columns: [t.entryId, t.userId] }), index("entry_audience_user_idx").on(t.userId, t.entryId)],
 );
 
+// 006 data-model.md › albums
+export const albums = pgTable(
+  "albums",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    audienceMode: text("audience_mode").$type<AudienceMode>().notNull().default("private"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("albums_owner_idx").on(t.ownerId, t.createdAt.desc()),
+    check("albums_title_length", sql`char_length(btrim(${t.title})) BETWEEN 1 AND 60`),
+    check("albums_audience_mode", sql`${t.audienceMode} IN ('private','friends','custom')`),
+  ],
+);
+
+// 006 data-model.md › album_entries — entry and album always have the same owner (checked in services/albums.ts)
+export const albumEntries = pgTable(
+  "album_entries",
+  {
+    albumId: uuid("album_id")
+      .notNull()
+      .references(() => albums.id, { onDelete: "cascade" }),
+    entryId: uuid("entry_id")
+      .notNull()
+      .references(() => entries.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.albumId, t.entryId] }), index("album_entries_entry_idx").on(t.entryId)],
+);
+
+// 006 data-model.md › album_audience — who may open the album; never widens who may see an entry (FR-A16)
+export const albumAudience = pgTable(
+  "album_audience",
+  {
+    albumId: uuid("album_id")
+      .notNull()
+      .references(() => albums.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.albumId, t.userId] }), index("album_audience_user_idx").on(t.userId, t.albumId)],
+);
+
 export type UserRow = typeof users.$inferSelect;
 export type PendingGoogleSignupRow = typeof pendingGoogleSignups.$inferSelect;
 export type EmailCodeRow = typeof emailCodes.$inferSelect;

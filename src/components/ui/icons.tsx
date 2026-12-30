@@ -94,6 +94,22 @@ export const CheckIcon = (p: P) => (
     <path d="M5 12l5 5 9-10" />
   </Svg>
 );
+export const AlbumIcon = (p: P) => (
+  <Svg {...p}>
+    <rect x="3" y="8" width="18" height="13" rx="2.5" />
+    <path d="M5.5 5h13M8 2h8" />
+  </Svg>
+);
+export const PlayIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" />
+  </Svg>
+);
+export const PauseIcon = (p: P) => (
+  <Svg strokeWidth={4} {...p}>
+    <path d="M8 5.5v13M16 5.5v13" />
+  </Svg>
+);
 export const PlusIcon = (p: P) => (
   <Svg strokeWidth={2.6} {...p}>
     <path d="M12 5v14M5 12h14" />

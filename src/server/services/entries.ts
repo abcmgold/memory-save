@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lt, sql, type SQL } from "drizzle-orm";
 import { getDb, schema, type DbOrTx } from "../db/client";
 import { errors } from "../http/errors";
 import { msg } from "@/lib/messages";
@@ -15,6 +15,7 @@ import type { PhotoRef } from "@/lib/types";
 import { toUserRef } from "./auth";
 import { areFriends } from "./relations";
 import { applyAudience, loadAudiences } from "./audience";
+import { addNewEntryTx } from "./albums";
 
 // data-model.md › entries, photos (entry_id, position, status) ; contracts/api.md › Bài nhật ký
 
@@ -25,6 +26,8 @@ export type EntryWrite = {
   kind?: "journal" | "quick";
   photoIds?: string[];
   audience?: AudienceInput;
+  /** createEntry only: also put the new entry into this album of mine (006 FR-A08) */
+  albumId?: string | null;
 };
 
 const E = schema.entries;
@@ -117,6 +120,7 @@ export async function createEntry(userId: string, input: EntryWrite): Promise<En
       .returning({ id: E.id });
     await attachPhotos(tx, userId, row.id, photoIds, new Set());
     await applyAudience(tx, userId, row.id, input.audience ?? { mode: "private" }, { rememberChoice: true });
+    if (input.albumId) await addNewEntryTx(tx, userId, input.albumId, row.id);
     return row.id;
   });
   return getEntryForViewer(userId, entryId);
@@ -212,7 +216,7 @@ export async function listMine(userId: string, opts: { cursor?: string | null; d
 
 export async function listPage(
   viewerId: string,
-  conditions: ReturnType<typeof eq>[],
+  conditions: SQL[],
   opts: { cursor?: string | null; date?: string | null },
   join?: (q: any) => any, // eslint-disable-line @typescript-eslint/no-explicit-any
 ): Promise<Page<Entry>> {
@@ -231,7 +235,7 @@ export async function listPage(
     const key = decodeCursor(opts.cursor);
     if (!key) throw errors.validation();
     where.push(
-      sql`(${E.eventAt}, ${E.createdAt}, ${E.id}) < (${localToDb(key.eventAt)}::timestamp, ${key.createdAt}::timestamptz, ${key.id}::uuid)` as unknown as ReturnType<typeof eq>,
+      sql`(${E.eventAt}, ${E.createdAt}, ${E.id}) < (${localToDb(key.eventAt)}::timestamp, ${key.createdAt}::timestamptz, ${key.id}::uuid)`,
     );
   }
   let q = db.select(entryColumns).from(E).innerJoin(schema.users, eq(schema.users.id, E.ownerId)).$dynamic();

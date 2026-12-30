@@ -17,4 +17,24 @@ export type Entry = {
   createdAt: string;
   updatedAt: string;
 };
+// 006-journal-albums data-model.md › Kiểu dùng chung. `count`, `cover` and `items` only cover entries the viewer may see.
+export type AlbumSummary = {
+  id: string;
+  title: string;
+  owner: UserRef;
+  isOwner: boolean;
+  count: number;
+  cover: PhotoRef | null;
+};
+export type AlbumItem = {
+  id: string; // entry id
+  eventAt: string; // "YYYY-MM-DDTHH:mm" local
+  title: string | null;
+  excerpt: string | null; // first 200 characters of the body
+  photo: PhotoRef | null; // first photo
+  photoCount: number;
+  onlyMe?: boolean; // owner only: nobody else can see this entry
+};
+export type Album = AlbumSummary & { items: AlbumItem[]; audience?: Audience }; // audience: owner only
+export type AlbumOption = { id: string; title: string };
 export type Page<T> = { items: T[]; nextCursor: string | null };

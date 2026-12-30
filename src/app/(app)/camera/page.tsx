@@ -4,15 +4,17 @@ import { Avatar } from "@/components/ui/primitives";
 import { UsersIcon } from "@/components/ui/icons";
 import { composeContext, incomingCount, requirePageUser } from "@/server/services/page-data";
 import { getAppTimeZone } from "@/server/env";
+import { listAlbumOptions } from "@/server/services/albums";
 import { toUserRef } from "@/server/services/auth";
 
 export const metadata = { title: "Chụp · MemorySave" };
 
 export default async function CameraHome() {
   const user = await requirePageUser();
-  const [{ friends, defaultAudience }, incoming] = await Promise.all([
+  const [{ friends, defaultAudience }, incoming, albums] = await Promise.all([
     composeContext(user),
     incomingCount(user.id),
+    listAlbumOptions(user.id),
   ]);
   const me = toUserRef(user);
 
@@ -40,6 +42,12 @@ export default async function CameraHome() {
   );
 
   return (
-    <QuickPost header={header} friends={friends} defaultAudience={defaultAudience} timeZone={getAppTimeZone()} />
+    <QuickPost
+      header={header}
+      friends={friends}
+      defaultAudience={defaultAudience}
+      albums={albums}
+      timeZone={getAppTimeZone()}
+    />
   );
 }

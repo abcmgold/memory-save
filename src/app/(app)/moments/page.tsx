@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { Sticker } from "@/components/ui/primitives";
+import { AlbumCard } from "@/components/albums/AlbumCard";
+import { Label, Sticker } from "@/components/ui/primitives";
 import { CameraIcon } from "@/components/ui/icons";
 import { buttonClass } from "@/components/ui/Button";
 import { TimelineList } from "@/components/journal/TimelineList";
+import { listSharedAlbums } from "@/server/services/albums";
 import { listShared } from "@/server/services/moments";
 import { localNow, requirePageUser } from "@/server/services/page-data";
 import { HOME_PATH } from "@/lib/routes";
@@ -11,7 +13,7 @@ export const metadata = { title: "Khoảnh khắc · MemorySave" };
 
 export default async function MomentsPage() {
   const user = await requirePageUser();
-  const page = await listShared(user.id, {});
+  const [page, albums] = await Promise.all([listShared(user.id, {}), listSharedAlbums(user.id)]);
   return (
     <>
       <header className="sticky top-0 z-20 flex items-center justify-between border-b-2 border-ink bg-cream px-4 pt-[max(20px,env(safe-area-inset-top))] pb-4">
@@ -28,6 +30,18 @@ export default async function MomentsPage() {
         </Link>
       </header>
       <main className="flex-1 px-4 pb-6">
+        {albums.length > 0 && (
+          <section aria-labelledby="shared-albums" className="flex flex-col gap-3 pt-5">
+            <Label id="shared-albums" tone="bg-lavender">
+              Album bạn bè
+            </Label>
+            <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
+              {albums.map((a) => (
+                <AlbumCard key={a.id} album={a} className="w-40 shrink-0" />
+              ))}
+            </div>
+          </section>
+        )}
         <TimelineList
           initial={page}
           endpoint="/api/entries?scope=friends"

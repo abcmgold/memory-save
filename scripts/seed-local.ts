@@ -100,13 +100,24 @@ async function main() {
     for (const viewer of e.to ?? []) {
       await pool.query("insert into entry_audience (entry_id, user_id) values ($1,$2)", [entryId, ids[viewer]]);
     }
+    return entryId as string;
   }
 
   // An: mix of private / all friends / one friend
-  await entry("an_nguyen", { title: "Họp xong dự án mới", body: "Cuối cùng cũng chốt được phạm vi. Hơi mệt nhưng nhẹ người hẳn.", minutesAgo: 90, mode: "private" });
-  await entry("an_nguyen", { kind: "quick", body: "Hoàng hôn ở hồ Tây", minutesAgo: 60 * 20, mode: "friends", to: ["minh_tran", "lan_do"], photos: ["#ffb38a"] });
-  await entry("an_nguyen", { title: "Sinh nhật mẹ", body: "Cả nhà về đông đủ ăn tối. Mẹ cười suốt buổi, bảo năm nay là sinh nhật vui nhất.", minutesAgo: 60 * 26, mode: "custom", to: ["minh_tran"], photos: ["#ffc8dd", "#bde0fe", "#d7c8ff"] });
-  await entry("an_nguyen", { title: "Đọc xong một cuốn sách", body: "Ghi lại vài ý hay để sau đọc lại.", minutesAgo: 60 * 24 * 5, mode: "private" });
+  const anEntries = [
+    await entry("an_nguyen", { title: "Họp xong dự án mới", body: "Cuối cùng cũng chốt được phạm vi. Hơi mệt nhưng nhẹ người hẳn.", minutesAgo: 90, mode: "private" }),
+    await entry("an_nguyen", { kind: "quick", body: "Hoàng hôn ở hồ Tây", minutesAgo: 60 * 20, mode: "friends", to: ["minh_tran", "lan_do"], photos: ["#ffb38a"] }),
+    await entry("an_nguyen", { title: "Sinh nhật mẹ", body: "Cả nhà về đông đủ ăn tối. Mẹ cười suốt buổi, bảo năm nay là sinh nhật vui nhất.", minutesAgo: 60 * 26, mode: "custom", to: ["minh_tran"], photos: ["#ffc8dd", "#bde0fe", "#d7c8ff"] }),
+    await entry("an_nguyen", { title: "Đọc xong một cuốn sách", body: "Ghi lại vài ý hay để sau đọc lại.", minutesAgo: 60 * 24 * 5, mode: "private" }),
+  ];
+  // One album shared with Minh; the private entries inside stay invisible to them (006)
+  const { rows: album } = await pool.query(
+    "insert into albums (owner_id, title, audience_mode) values ($1,$2,'custom') returning id",
+    [ids.an_nguyen, "Tháng này của An"],
+  );
+  for (const id of anEntries) await pool.query("insert into album_entries (album_id, entry_id) values ($1,$2)", [album[0].id, id]);
+  await pool.query("insert into album_audience (album_id, user_id) values ($1,$2)", [album[0].id, ids.minh_tran]);
+
   // Friends sharing with An
   await entry("minh_tran", { kind: "quick", body: "Cà phê đầu tuần", minutesAgo: 120, mode: "friends", to: ["an_nguyen"], photos: ["#cdeac0"] });
   await entry("lan_do", { title: "Buổi chạy đầu tiên sau kỳ nghỉ", body: "Chạy được 5 km quanh công viên, chân hơi mỏi nhưng tinh thần rất tốt.", minutesAgo: 60 * 3, mode: "custom", to: ["an_nguyen"], photos: ["#ffd6a5", "#a8d8ff"] });

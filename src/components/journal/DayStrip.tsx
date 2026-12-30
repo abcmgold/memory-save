@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { startTransition, useOptimistic, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarIcon, PlusIcon } from "@/components/ui/icons";
+import { AlbumIcon, CalendarIcon, PlusIcon } from "@/components/ui/icons";
 import { formatLongDate, shortDow, weekOf } from "@/lib/format-date";
 
 /** Journal header: title, "jump to date" + "new entry" buttons, and the week strip (design "Nhật ký"; FR-012). */
@@ -44,6 +44,14 @@ export function JournalHeader({
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-2.5">{title}</div>
         <div className="flex shrink-0 gap-2.5">
+          <Link
+            href="/albums"
+            aria-label="Album"
+            title="Album"
+            className="flex h-[46px] w-[46px] items-center justify-center rounded-[14px] border-2 border-ink bg-lavender shadow-brutal"
+          >
+            <AlbumIcon size={20} />
+          </Link>
           {/*
             The real <input type="date"> sits transparently ON TOP of the calendar icon, so a tap hits the
             native control directly. iOS Safari won't open the picker for a visually-hidden input via

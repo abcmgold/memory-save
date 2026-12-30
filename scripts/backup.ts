@@ -36,7 +36,7 @@ async function main() {
   const pool = pgPool(dbUrl);
   const counts: Record<string, number> = {};
   try {
-    for (const table of ["users", "entries", "photos", "friendships", "entry_audience"]) {
+    for (const table of ["users", "entries", "photos", "friendships", "entry_audience", "albums", "album_entries", "album_audience"]) {
       const { rows } = await pool.query(`select count(*)::int as n from ${table}`);
       counts[table] = rows[0].n;
     }

@@ -6,6 +6,7 @@ email xác thực (mã 6 số), hoặc bằng Google; quên mật khẩu thì l�
 
 - Spec, plan, API: [`specs/001-daily-journal/`](specs/001-daily-journal/) · Đăng nhập Google: [`specs/002-google-login/`](specs/002-google-login/)
   · Email xác thực + quên mật khẩu: [`specs/005-email-verification/`](specs/005-email-verification/)
+  · Album và chế độ xem lại: [`specs/006-journal-albums/`](specs/006-journal-albums/)
 - Thiết kế giao diện: https://claude.ai/artifact/R54gKMFCQv1fsT3R8xAz9o
 - Nguyên tắc dự án: [`.specify/memory/constitution.md`](.specify/memory/constitution.md)
 

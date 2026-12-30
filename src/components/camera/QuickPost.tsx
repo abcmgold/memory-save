@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { AudienceInput, UserRef } from "@/lib/types";
+import type { AlbumOption, AudienceInput, UserRef } from "@/lib/types";
 import { CameraView } from "./CameraView";
 import { ReviewStep } from "./ReviewStep";
 
@@ -25,11 +25,13 @@ export function QuickPost({
   header,
   friends,
   defaultAudience,
+  albums,
   timeZone,
 }: {
   header: React.ReactNode;
   friends: UserRef[];
   defaultAudience: AudienceInput;
+  albums: AlbumOption[];
   timeZone: string;
 }) {
   const [shot, setShot] = useState<{ blob: Blob; at: string } | null>(null);
@@ -45,6 +47,7 @@ export function QuickPost({
           takenAt={shot.at}
           friends={friends}
           defaultAudience={defaultAudience}
+          albums={albums}
           onRetake={() => setShot(null)}
         />
       ) : (

@@ -58,6 +58,7 @@ export function JournalSkeleton() {
           <div className="flex gap-2.5">
             <Bone className="h-[46px] w-[46px] rounded-[14px]" />
             <Bone className="h-[46px] w-[46px] rounded-[14px]" />
+            <Bone className="h-[46px] w-[46px] rounded-[14px]" />
           </div>
         </div>
         <div className="grid grid-cols-7 gap-1.5">
@@ -204,5 +205,54 @@ export function CameraSkeleton() {
       </div>
       </div>
     </Shell>
+  );
+}
+
+export function AlbumsSkeleton() {
+  return (
+    <Shell label="Đang tải album…">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b-2 border-ink bg-cream px-4 pt-[max(16px,env(safe-area-inset-top))] pb-3.5">
+        <Bone className="h-11 w-11" />
+        <Sticker as="span" className="self-center!">
+          Album
+        </Sticker>
+        <Bone className="h-11 w-20 justify-self-end" />
+      </div>
+      <div className="grid grid-cols-2 gap-3.5 px-4 pt-5">
+        {[0, 1, 2, 3].map((i) => (
+          <Bone key={i} className="aspect-[3/4] rounded-[18px]" />
+        ))}
+      </div>
+    </Shell>
+  );
+}
+
+export function AlbumSkeleton() {
+  return (
+    <Shell label="Đang tải album…">
+      <div className="flex items-center justify-between px-4 pt-[max(16px,env(safe-area-inset-top))] pb-2.5">
+        <Bone className="h-11 w-11" />
+        <Bone className="h-11 w-20" />
+      </div>
+      <div className="flex flex-col gap-3.5 px-4 pt-1.5">
+        <Bone className="h-8 w-3/4" />
+        <Bone className="h-4 w-40" />
+        <Bone className="h-14 w-full rounded-2xl" />
+        {[0, 1, 2].map((i) => (
+          <Bone key={i} className="h-24 w-full rounded-[18px]" />
+        ))}
+      </div>
+    </Shell>
+  );
+}
+
+export function PlayerSkeleton() {
+  return (
+    <div className="fixed inset-0 z-40 mx-auto flex h-dvh w-full max-w-[480px] items-center justify-center bg-cream">
+      <span role="status" className="sr-only">
+        Đang mở album…
+      </span>
+      <Bone className="aspect-[4/5] w-[min(78%,44dvh)] rounded-2xl" />
+    </div>
   );
 }

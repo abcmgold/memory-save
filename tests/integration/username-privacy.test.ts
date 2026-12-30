@@ -10,6 +10,7 @@ import { GET as getEntry } from "@/app/api/entries/[id]/route";
 import { GET as overview } from "@/app/api/friends/route";
 import { POST as sendRequest } from "@/app/api/friends/requests/route";
 import { GET as me } from "@/app/api/me/route";
+import { addEntries, createAlbum, getAlbumForViewer, listSharedAlbums } from "@/server/services/albums";
 import { msg } from "@/lib/messages";
 
 describe("username privacy (FR-038, SC-009)", () => {
@@ -54,6 +55,22 @@ describe("username privacy (FR-038, SC-009)", () => {
         // each response may only contain the caller's own login — and these endpoints don't even do that
         expect(text).not.toContain(login);
       }
+    }
+  });
+
+  it("a shared album shows its owner without username or e-mail (006 US4)", async () => {
+    const e = await call(createEntry, "POST", "/api/entries", {
+      cookie: an.cookie,
+      body: { title: "x", audience: { mode: "friends" } },
+    });
+    const album = await createAlbum(an.id, { title: "Album", audience: { mode: "friends" } });
+    await addEntries(an.id, album.id, [e.body.entry.id]);
+    const shared = await listSharedAlbums(minh.id);
+    expect(shared).toHaveLength(1);
+    const seen = [shared[0], await getAlbumForViewer(minh.id, album.id)];
+    for (const a of seen) {
+      expect(a.owner).toEqual({ id: an.id, handle: an.handle, displayName: "An Nguyễn" });
+      expect(JSON.stringify(a)).not.toContain("an_secret_login");
     }
   });
 

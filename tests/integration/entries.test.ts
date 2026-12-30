@@ -1,10 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { closeTestDb, resetTestDb, setupTestDb } from "../helpers/test-db";
 import { call } from "../helpers/request";
-import { createUser, type TestUser } from "../helpers/factories";
+import { createUser, makeFriends, type TestUser } from "../helpers/factories";
 import { MemoryPhotoStore } from "../helpers/memory-photo-store";
 import { uploadPhoto } from "../helpers/photos";
 import { setPhotoStoreForTests, photoKey } from "@/server/storage/photo-store";
+import { getDb, schema } from "@/server/db/client";
+import { addEntries, createAlbum, getAlbumForViewer } from "@/server/services/albums";
+import { msg } from "@/lib/messages";
 import { POST as createEntry, GET as listEntries } from "@/app/api/entries/route";
 import { GET as getEntry, PATCH as patchEntry, DELETE as deleteEntry } from "@/app/api/entries/[id]/route";
 import { GET as variant } from "@/app/api/photos/[id]/[variant]/route";
@@ -130,6 +133,49 @@ describe("entries (contracts/api.md › Bài nhật ký)", () => {
     expect((await call(deleteEntry, "DELETE", "/x", { cookie: minh.cookie, params: { id } })).status).toBe(404);
     expect((await call(getEntry, "GET", "/x", { params: { id } })).status).toBe(401);
     expect((await call(getEntry, "GET", "/x", { cookie: an.cookie, params: { id: "not-a-uuid" } })).status).toBe(404);
+  });
+
+  it("posts into an album atomically, keeping the entry's own audience (006 US2)", async () => {
+    await makeFriends(an, minh);
+    const album = await createAlbum(an.id, { title: "Đà Lạt", audience: { mode: "friends" } });
+    const ok = await create(an, { title: "Vào album", albumId: album.id });
+    expect(ok.status).toBe(201);
+    expect(ok.body.entry.audience.mode).toBe("private");
+    expect(JSON.stringify(ok.body)).not.toContain(album.id);
+    expect((await getAlbumForViewer(an.id, album.id)).items.map((i) => i.id)).toEqual([ok.body.entry.id]);
+    expect((await getAlbumForViewer(minh.id, album.id)).count).toBe(0);
+
+    // PATCH ignores albumId
+    const other = await createAlbum(an.id, { title: "Khác" });
+    const patch = { title: "Sửa", albumId: other.id };
+    expect(
+      (await call(patchEntry, "PATCH", "/x", { cookie: an.cookie, params: { id: ok.body.entry.id }, body: patch })).status,
+    ).toBe(200);
+    expect((await getAlbumForViewer(an.id, other.id)).count).toBe(0);
+  });
+
+  it("a missing, foreign or full album rejects the whole post; photos stay usable (006 US2)", async () => {
+    const foreign = await createAlbum(minh.id, { title: "Của Minh" });
+    const full = await createAlbum(an.id, { title: "Đầy" });
+    const rows = await getDb()
+      .insert(schema.entries)
+      .values(Array.from({ length: 300 }, () => ({ ownerId: an.id, title: "x", eventAt: "2026-01-01 08:00:00" })))
+      .returning({ id: schema.entries.id });
+    await addEntries(an.id, full.id, rows.map((r) => r.id));
+
+    const photo = await uploadPhoto(store, an.cookie);
+    const cases = [
+      ["00000000-0000-4000-8000-000000000000", msg.albumGone],
+      [foreign.id, msg.albumGone],
+      [full.id, msg.albumFull],
+    ];
+    for (const [albumId, message] of cases) {
+      const r = await create(an, { title: "x", photoIds: [photo], albumId });
+      expect(r.status).toBe(422);
+      expect(r.body.error.fields).toEqual({ albumId: message });
+    }
+    expect(await getDb().$count(schema.entries)).toBe(300);
+    expect((await create(an, { title: "x", photoIds: [photo], albumId: null })).status).toBe(201);
   });
 
   it("delete removes the entry and its photos", async () => {

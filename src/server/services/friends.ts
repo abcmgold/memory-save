@@ -119,10 +119,14 @@ export async function unfriend(userId: string, otherId: string): Promise<void> {
   });
 }
 
-/** Deletes entry_audience rows that let `viewerId` see entries owned by `ownerId`. */
+/** Deletes the audience rows that let `viewerId` see entries and albums (006) owned by `ownerId`. */
 async function revokeBetween(tx: DbOrTx, ownerId: string, viewerId: string): Promise<void> {
   const owned = tx.select({ id: schema.entries.id }).from(schema.entries).where(eq(schema.entries.ownerId, ownerId));
   await tx
     .delete(schema.entryAudience)
     .where(and(eq(schema.entryAudience.userId, viewerId), inArray(schema.entryAudience.entryId, owned)));
+  const ownedAlbums = tx.select({ id: schema.albums.id }).from(schema.albums).where(eq(schema.albums.ownerId, ownerId));
+  await tx
+    .delete(schema.albumAudience)
+    .where(and(eq(schema.albumAudience.userId, viewerId), inArray(schema.albumAudience.albumId, ownedAlbums)));
 }

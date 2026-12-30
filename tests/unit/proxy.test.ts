@@ -70,7 +70,7 @@ describe("proxy: early 307 for private pages", () => {
 
   it("covers every page under src/app/(app)", () => {
     const urls = appPageUrls();
-    expect(urls).toEqual(expect.arrayContaining(["/camera", "/journal", "/journal/new", "/journal/abc123", "/me", "/moments"]));
+    expect(urls).toEqual(expect.arrayContaining(["/albums", "/albums/abc123", "/albums/abc123/play", "/camera", "/journal", "/journal/new", "/journal/abc123", "/me", "/moments"]));
     expect(urls).not.toContain("/"); // "/" is the public landing page, outside (app)
     for (const url of urls) expect(matches(url), url).toBe(true);
   });

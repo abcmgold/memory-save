@@ -21,6 +21,10 @@ export function canEditEntry(f: Pick<EntryFacts, "viewerId" | "ownerId">): boole
   return !!f.viewerId && f.viewerId === f.ownerId;
 }
 
+/** Albums follow the same rule as entries (006 data-model.md › Quy tắc truy cập). What is inside is filtered per entry. */
+export const canViewAlbum: (f: EntryFacts) => boolean = canViewEntry;
+export const canEditAlbum: typeof canEditEntry = canEditEntry;
+
 export type PhotoFacts = {
   viewerId: string | null;
   uploaderId: string;
